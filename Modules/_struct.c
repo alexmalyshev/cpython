@@ -2664,11 +2664,6 @@ cache_struct_converter(PyObject *module, PyObject *fmt, PyStructObject **ptr)
     PyObject *key;
     _structmodulestate *state = get_struct_state(module);
 
-    if (fmt == NULL) {
-        Py_SETREF(*ptr, NULL);
-        return 1;
-    }
-
     /* Use a str cache key: an equal str and bytes would collide and be
        compared, raising BytesWarning under -bb. */
     if (PyBytes_Check(fmt)) {
