@@ -13,9 +13,18 @@ class ParallelTestCase(TestCase):
         self.num_threads = num_threads
         self._testMethodName = test_case._testMethodName
         self._testMethodDoc = test_case._testMethodDoc
+        self.___class__ = test_case.__class__
 
     def __str__(self):
         return f"{str(self.test_case)} [threads={self.num_threads}]"
+
+    @property
+    def __class__(self):
+        return self.___class__
+
+    @__class__.setter
+    def __class__(self, value):
+        self.___class__ = value
 
     def run_worker(self, test_case: TestCase, result: unittest.TestResult,
                    barrier: threading.Barrier):

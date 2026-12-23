@@ -17,9 +17,8 @@ from asyncio import base_events
 from asyncio import constants
 from test.test_asyncio import utils as test_utils
 from test import support
+from test.support import os_helper, socket_helper, thread_unsafe
 from test.support.script_helper import assert_python_ok
-from test.support import os_helper
-from test.support import socket_helper
 import warnings
 
 MOCK_ANY = mock.ANY
@@ -51,8 +50,8 @@ def mock_socket_module():
 
 
 def patch_socket(f):
-    return mock.patch('asyncio.base_events.socket',
-                      new_callable=mock_socket_module)(f)
+    return thread_unsafe(mock.patch('asyncio.base_events.socket',
+                                    new_callable=mock_socket_module)(f))
 
 
 class BaseEventTests(test_utils.TestCase):

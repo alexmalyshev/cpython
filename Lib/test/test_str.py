@@ -17,7 +17,7 @@ import textwrap
 import unicodedata
 import unittest
 import warnings
-from test.support import warnings_helper
+from test.support import thread_unsafe, warnings_helper
 from test import support, string_tests
 from test.support.script_helper import assert_python_failure
 
@@ -2679,6 +2679,7 @@ class StrTest(string_tests.StringLikeTest,
         self.assertTrue(astral >= bmp2)
         self.assertFalse(astral >= astral2)
 
+    @thread_unsafe("relies on gc.collect() reclaiming cycles immediately")
     def test_free_after_iterating(self):
         support.check_free_after_iterating(self, iter, str)
         if not support.Py_GIL_DISABLED:

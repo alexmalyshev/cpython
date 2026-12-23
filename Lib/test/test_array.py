@@ -7,10 +7,14 @@ import collections.abc
 import math
 import unittest
 from test import support
-from test.support import import_helper, script_helper
-from test.support import os_helper
-from test.support import _2G
-from test.support import subTests
+from test.support import (
+    _2G,
+    import_helper,
+    os_helper,
+    script_helper,
+    subTests,
+    thread_unsafe,
+)
 import weakref
 import pickle
 import operator
@@ -1294,6 +1298,7 @@ class BaseTest:
         a = array.array('B', b"")
         self.assertRaises(BufferError, _testcapi.getbuffer_with_null_view, a)
 
+    @thread_unsafe("relies on gc.collect() reclaiming cycles immediately")
     def test_free_after_iterating(self):
         support.check_free_after_iterating(self, iter, array.array,
                                            (self.typecode,))

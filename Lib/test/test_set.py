@@ -10,7 +10,7 @@ import warnings
 import weakref
 from random import randrange, shuffle
 from test import support
-from test.support import warnings_helper
+from test.support import thread_unsafe, warnings_helper
 
 
 class PassThru(Exception):
@@ -352,6 +352,7 @@ class TestJointOps:
         self.assertEqual(sum(elem.hash_count for elem in d), n)
         self.assertEqual(d3, dict.fromkeys(d, 123))
 
+    @thread_unsafe("relies on gc.collect() reclaiming cycles immediately")
     def test_container_iterator(self):
         # Bug #3680: tp_traverse was not implemented for set iterator object
         class C(object):
@@ -364,6 +365,7 @@ class TestJointOps:
         gc.collect()
         self.assertTrue(ref() is None, "Cycle was not collected")
 
+    @thread_unsafe("relies on gc.collect() reclaiming cycles immediately")
     def test_free_after_iterating(self):
         support.check_free_after_iterating(self, iter, self.thetype)
 
@@ -1878,6 +1880,7 @@ class bad_dict_clear:
         return 0
 
 class TestWeirdBugs(unittest.TestCase):
+    @thread_unsafe("modifies global variables")
     def test_8420_set_merge(self):
         # This used to segfault
         global be_bad, set2, dict2

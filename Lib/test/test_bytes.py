@@ -22,12 +22,16 @@ from _codecs import _unregister_error as _codecs_unregister_error
 
 import test.support
 from test import support
-from test.support import import_helper
-from test.support import threading_helper
-from test.support import warnings_helper
+from test.support import (
+    bigaddrspacetest,
+    import_helper,
+    thread_unsafe,
+    threading_helper,
+    warnings_helper,
+    MAX_Py_ssize_t,
+)
 import test.string_tests
 import test.list_tests
-from test.support import bigaddrspacetest, MAX_Py_ssize_t
 from test.support.script_helper import assert_python_failure
 
 
@@ -1136,6 +1140,7 @@ class BaseBytesTest:
         self.assertRaisesRegex(TypeError, r'\bendswith\b', b.endswith,
                                 x, None, None, None)
 
+    @thread_unsafe("relies on gc.collect() reclaiming cycles immediately")
     def test_free_after_iterating(self):
         test.support.check_free_after_iterating(self, iter, self.type2test)
         test.support.check_free_after_iterating(self, reversed, self.type2test)

@@ -647,11 +647,13 @@ static PyTypeObject _PyExc_ ## EXCNAME = { \
     PyDoc_STR(EXCDOC), BaseException_traverse, \
     BaseException_clear, 0, 0, 0, 0, 0, 0, 0, &_ ## EXCBASE, \
     0, 0, 0, offsetof(PyBaseExceptionObject, dict), \
-    BaseException_init, 0, BaseException_new,\
+    BaseException_init, 0, BaseException_new, \
+    .tp_vectorcall = BaseException_vectorcall, \
 }; \
 PyObject *PyExc_ ## EXCNAME = (PyObject *)&_PyExc_ ## EXCNAME
 
-#define MiddlingExtendsExceptionEx(EXCBASE, EXCNAME, PYEXCNAME, EXCSTORE, EXCDOC) \
+#define MiddlingExtendsExceptionEx(EXCBASE, EXCNAME, PYEXCNAME, EXCSTORE, \
+                                   EXCVECTORCALL, EXCDOC) \
 PyTypeObject _PyExc_ ## EXCNAME = { \
     PyVarObject_HEAD_INIT(NULL, 0) \
     # PYEXCNAME, \
@@ -663,14 +665,17 @@ PyTypeObject _PyExc_ ## EXCNAME = { \
     EXCSTORE ## _clear, 0, 0, 0, 0, 0, 0, 0, &_ ## EXCBASE, \
     0, 0, 0, offsetof(Py ## EXCSTORE ## Object, dict), \
     EXCSTORE ## _init, 0, 0, \
+    .tp_vectorcall = EXCVECTORCALL, \
 };
 
-#define MiddlingExtendsException(EXCBASE, EXCNAME, EXCSTORE, EXCDOC) \
+#define MiddlingExtendsException(EXCBASE, EXCNAME, EXCSTORE, \
+                                 EXCVECTORCALL, EXCDOC) \
     static MiddlingExtendsExceptionEx( \
-        EXCBASE, EXCNAME, EXCNAME, EXCSTORE, EXCDOC); \
+        EXCBASE, EXCNAME, EXCNAME, EXCSTORE, EXCVECTORCALL, EXCDOC); \
     PyObject *PyExc_ ## EXCNAME = (PyObject *)&_PyExc_ ## EXCNAME
 
 #define ComplexExtendsException(EXCBASE, EXCNAME, EXCSTORE, EXCNEW, \
+                                EXCVECTORCALL, \
                                 EXCMETHODS, EXCMEMBERS, EXCGETSET, \
                                 EXCSTR, EXCREPR, EXCDOC) \
 static PyTypeObject _PyExc_ ## EXCNAME = { \
@@ -684,7 +689,8 @@ static PyTypeObject _PyExc_ ## EXCNAME = { \
     EXCSTORE ## _clear, 0, 0, 0, 0, EXCMETHODS, \
     EXCMEMBERS, EXCGETSET, &_ ## EXCBASE, \
     0, 0, 0, offsetof(Py ## EXCSTORE ## Object, dict), \
-    EXCSTORE ## _init, 0, EXCNEW,\
+    EXCSTORE ## _init, 0, EXCNEW, \
+    .tp_vectorcall = EXCVECTORCALL, \
 }; \
 PyObject *PyExc_ ## EXCNAME = (PyObject *)&_PyExc_ ## EXCNAME
 
@@ -770,7 +776,7 @@ StopIteration_traverse(PyObject *op, visitproc visit, void *arg)
 }
 
 ComplexExtendsException(PyExc_Exception, StopIteration, StopIteration,
-                        0, 0, StopIteration_members, 0, 0, 0,
+                        0, NULL, 0, StopIteration_members, 0, 0, 0,
                         "Signal the end from iterator.__next__().");
 
 
@@ -843,7 +849,7 @@ static PyMemberDef SystemExit_members[] = {
 };
 
 ComplexExtendsException(PyExc_BaseException, SystemExit, SystemExit,
-                        0, 0, SystemExit_members, 0, 0, 0,
+                        0, NULL, 0, SystemExit_members, 0, 0, 0,
                         "Request to exit from the interpreter.");
 
 /*
@@ -1737,7 +1743,7 @@ static PyMethodDef BaseExceptionGroup_methods[] = {
 };
 
 ComplexExtendsException(PyExc_BaseException, BaseExceptionGroup,
-    BaseExceptionGroup, BaseExceptionGroup_new /* new */,
+    BaseExceptionGroup, BaseExceptionGroup_new /* new */, NULL,
     BaseExceptionGroup_methods, BaseExceptionGroup_members,
     0 /* getset */, BaseExceptionGroup_str, BaseExceptionGroup_repr,
     "A combination of multiple unrelated exceptions.");
@@ -1995,6 +2001,7 @@ static PyTypeObject _PyExc_ImportError = {
     .tp_base = &_PyExc_Exception,
     .tp_dictoffset = offsetof(PyImportErrorObject, dict),
     .tp_init = ImportError_init,
+    .tp_vectorcall = ImportError_vectorcall,
 };
 PyObject *PyExc_ImportError = (PyObject *)&_PyExc_ImportError;
 
@@ -2003,12 +2010,14 @@ PyObject *PyExc_ImportError = (PyObject *)&_PyExc_ImportError;
  */
 
 MiddlingExtendsException(PyExc_ImportError, ImportCycleError, ImportError,
+                         ImportError_vectorcall,
                          "Import produces a cycle.");
 /*
  *    ModuleNotFoundError extends ImportError
  */
 
 MiddlingExtendsException(PyExc_ImportError, ModuleNotFoundError, ImportError,
+                         ImportError_vectorcall,
                          "Module not found.");
 
 /*
@@ -2494,7 +2503,7 @@ static PyGetSetDef OSError_getset[] = {
 
 
 ComplexExtendsException(PyExc_Exception, OSError,
-                        OSError, OSError_new,
+                        OSError, OSError_new, NULL,
                         OSError_methods, OSError_members, OSError_getset,
                         OSError_str, 0,
                         "Base class for I/O related errors.");
@@ -2503,35 +2512,38 @@ ComplexExtendsException(PyExc_Exception, OSError,
 /*
  *    Various OSError subclasses
  */
-MiddlingExtendsException(PyExc_OSError, BlockingIOError, OSError,
+MiddlingExtendsException(PyExc_OSError, BlockingIOError, OSError, NULL,
                          "I/O operation would block.");
-MiddlingExtendsException(PyExc_OSError, ConnectionError, OSError,
+MiddlingExtendsException(PyExc_OSError, ConnectionError, OSError, NULL,
                          "Connection error.");
-MiddlingExtendsException(PyExc_OSError, ChildProcessError, OSError,
+MiddlingExtendsException(PyExc_OSError, ChildProcessError, OSError, NULL,
                          "Child process error.");
-MiddlingExtendsException(PyExc_ConnectionError, BrokenPipeError, OSError,
+MiddlingExtendsException(PyExc_ConnectionError, BrokenPipeError, OSError, NULL,
                          "Broken pipe.");
 MiddlingExtendsException(PyExc_ConnectionError, ConnectionAbortedError, OSError,
+                         NULL,
                          "Connection aborted.");
 MiddlingExtendsException(PyExc_ConnectionError, ConnectionRefusedError, OSError,
+                         NULL,
                          "Connection refused.");
 MiddlingExtendsException(PyExc_ConnectionError, ConnectionResetError, OSError,
+                         NULL,
                          "Connection reset.");
-MiddlingExtendsException(PyExc_OSError, FileExistsError, OSError,
+MiddlingExtendsException(PyExc_OSError, FileExistsError, OSError, NULL,
                          "File already exists.");
-MiddlingExtendsException(PyExc_OSError, FileNotFoundError, OSError,
+MiddlingExtendsException(PyExc_OSError, FileNotFoundError, OSError, NULL,
                          "File not found.");
-MiddlingExtendsException(PyExc_OSError, IsADirectoryError, OSError,
+MiddlingExtendsException(PyExc_OSError, IsADirectoryError, OSError, NULL,
                          "Operation doesn't work on directories.");
-MiddlingExtendsException(PyExc_OSError, NotADirectoryError, OSError,
+MiddlingExtendsException(PyExc_OSError, NotADirectoryError, OSError, NULL,
                          "Operation only works on directories.");
-MiddlingExtendsException(PyExc_OSError, InterruptedError, OSError,
+MiddlingExtendsException(PyExc_OSError, InterruptedError, OSError, NULL,
                          "Interrupted by signal.");
-MiddlingExtendsException(PyExc_OSError, PermissionError, OSError,
+MiddlingExtendsException(PyExc_OSError, PermissionError, OSError, NULL,
                          "Not enough permissions.");
-MiddlingExtendsException(PyExc_OSError, ProcessLookupError, OSError,
+MiddlingExtendsException(PyExc_OSError, ProcessLookupError, OSError, NULL,
                          "Process not found.");
-MiddlingExtendsException(PyExc_OSError, TimeoutError, OSError,
+MiddlingExtendsException(PyExc_OSError, TimeoutError, OSError, NULL,
                          "Timeout expired.");
 
 /* Compatibility aliases */
@@ -2638,7 +2650,7 @@ static PyMethodDef NameError_methods[] = {
 };
 
 ComplexExtendsException(PyExc_Exception, NameError,
-                        NameError, 0,
+                        NameError, 0, NameError_vectorcall,
                         NameError_methods, NameError_members,
                         0, BaseException_str, 0, "Name not found globally.");
 
@@ -2647,6 +2659,7 @@ ComplexExtendsException(PyExc_Exception, NameError,
  */
 
 MiddlingExtendsException(PyExc_NameError, UnboundLocalError, NameError,
+                         NameError_vectorcall,
                        "Local name referenced but not bound to a value.");
 
 /*
@@ -2828,7 +2841,7 @@ static PyMethodDef AttributeError_methods[] = {
 };
 
 ComplexExtendsException(PyExc_Exception, AttributeError,
-                        AttributeError, 0,
+                        AttributeError, 0, AttributeError_vectorcall,
                         AttributeError_methods, AttributeError_members,
                         0, AttributeError_str, 0, "Attribute not found.");
 
@@ -3030,7 +3043,7 @@ static PyMemberDef SyntaxError_members[] = {
 };
 
 ComplexExtendsException(PyExc_Exception, SyntaxError, SyntaxError,
-                        0, 0, SyntaxError_members, 0,
+                        0, NULL, 0, SyntaxError_members, 0,
                         SyntaxError_str, 0, "Invalid syntax.");
 
 
@@ -3038,20 +3051,20 @@ ComplexExtendsException(PyExc_Exception, SyntaxError, SyntaxError,
  *    IndentationError extends SyntaxError
  */
 MiddlingExtendsException(PyExc_SyntaxError, IndentationError, SyntaxError,
-                         "Improper indentation.");
+                         NULL, "Improper indentation.");
 
 
 /*
  *    TabError extends IndentationError
  */
-MiddlingExtendsException(PyExc_IndentationError, TabError, SyntaxError,
+MiddlingExtendsException(PyExc_IndentationError, TabError, SyntaxError, NULL,
                          "Improper mixture of spaces and tabs.");
 
 /*
  *    IncompleteInputError extends SyntaxError
  */
 MiddlingExtendsExceptionEx(PyExc_SyntaxError, IncompleteInputError, _IncompleteInputError,
-                           SyntaxError, "incomplete input.");
+                           SyntaxError, NULL, "incomplete input.");
 
 /*
  *    LookupError extends Exception
@@ -3091,7 +3104,8 @@ KeyError_str(PyObject *op)
 }
 
 ComplexExtendsException(PyExc_LookupError, KeyError, BaseException,
-                        0, 0, 0, 0, KeyError_str, 0, "Mapping key not found.");
+                        0, BaseException_vectorcall, 0, 0, 0, KeyError_str, 0,
+                        "Mapping key not found.");
 
 
 /*
@@ -4554,20 +4568,6 @@ _PyExc_InitTypes(PyInterpreterState *interp)
         PyTypeObject *exc = static_exceptions[i].exc;
         if (_PyStaticType_InitBuiltin(interp, exc) < 0) {
             return -1;
-        }
-        if (exc->tp_new == BaseException_new
-            && exc->tp_init == BaseException_init)
-        {
-            exc->tp_vectorcall = BaseException_vectorcall;
-        }
-        else if (exc->tp_init == ImportError_init) {
-            exc->tp_vectorcall = ImportError_vectorcall;
-        }
-        else if (exc->tp_init == NameError_init) {
-            exc->tp_vectorcall = NameError_vectorcall;
-        }
-        else if (exc->tp_init == AttributeError_init) {
-            exc->tp_vectorcall = AttributeError_vectorcall;
         }
     }
     return 0;

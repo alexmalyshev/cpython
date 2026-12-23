@@ -3,10 +3,15 @@
 import sys
 import unittest
 from test import support
-from test.support import cpython_only
 from test.support.os_helper import TESTFN, unlink
-from test.support import check_free_after_iterating, ALWAYS_EQ, NEVER_EQ
-from test.support import BrokenIter
+from test.support import (
+    cpython_only,
+    check_free_after_iterating,
+    thread_unsafe,
+    ALWAYS_EQ,
+    BrokenIter,
+    NEVER_EQ,
+)
 import pickle
 import collections.abc
 import functools
@@ -1311,6 +1316,7 @@ class TestCase(unittest.TestCase):
         self.assertEqual(next(it), 0)
         self.assertEqual(next(it), 1)
 
+    @thread_unsafe("relies on gc.collect() reclaiming cycles immediately")
     def test_free_after_iterating(self):
         check_free_after_iterating(self, iter, SequenceClass, (0,))
 

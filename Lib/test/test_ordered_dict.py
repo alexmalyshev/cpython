@@ -12,7 +12,7 @@ import unittest
 import weakref
 from collections.abc import MutableMapping
 from test import mapping_tests, support
-from test.support import import_helper
+from test.support import import_helper, thread_unsafe
 
 
 py_coll = import_helper.import_fresh_module('collections',
@@ -674,6 +674,7 @@ class OrderedDictTests:
         dict.update(od, [('spam', 1)])
         self.assertNotIn('NULL', repr(od))
 
+    @thread_unsafe("relies on gc.collect() reclaiming cycles immediately")
     def test_reference_loop(self):
         # Issue 25935
         OrderedDict = self.OrderedDict
@@ -685,6 +686,7 @@ class OrderedDictTests:
         gc.collect()
         self.assertIsNone(r())
 
+    @thread_unsafe("relies on gc.collect() reclaiming cycles immediately")
     def test_free_after_iterating(self):
         support.check_free_after_iterating(self, iter, self.OrderedDict)
         support.check_free_after_iterating(self, lambda d: iter(d.keys()), self.OrderedDict)
