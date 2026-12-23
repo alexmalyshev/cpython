@@ -6,7 +6,7 @@ import unittest
 import sys
 import pickle
 from test import support
-from test.support import ALWAYS_EQ, NEVER_EQ
+from test.support import ALWAYS_EQ, NEVER_EQ, thread_unsafe
 
 # Various iterables
 # This is used for checking the constructor (here and in test_deque.py)
@@ -439,6 +439,7 @@ class CommonTest(unittest.TestCase):
             self.assertEqual(lst2, lst)
             self.assertNotEqual(id(lst2), id(lst))
 
+    @thread_unsafe("relies on gc.collect() reclaiming cycles immediately")
     def test_free_after_iterating(self):
         support.check_free_after_iterating(self, iter, self.type2test)
         support.check_free_after_iterating(self, reversed, self.type2test)

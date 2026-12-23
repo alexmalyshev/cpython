@@ -3222,7 +3222,10 @@ def run_with_limited_c_stack(depth=150_000, size=C_STACK_SIZE):
             thread.join()
             if exceptions:
                 raise exceptions[0]
-        return wrapper
+
+        # Changes stack size of future threads, can't run in parallel.
+        return thread_unsafe(wrapper)
+
     return decorator
 
 

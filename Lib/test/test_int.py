@@ -3,6 +3,7 @@ import sys
 import unittest
 from unittest import mock
 from test import support
+from test.support import thread_unsafe
 from test.support.numbers import (
     VALID_UNDERSCORE_LITERALS,
     INVALID_UNDERSCORE_LITERALS,
@@ -526,6 +527,8 @@ class IntTestCases(unittest.TestCase):
             self.assertEqual(val, 1)
             self.assertIs(type(val), int)
 
+
+@thread_unsafe("calls sys.set_int_max_str_digits()")
 class IntStrDigitLimitsTests(unittest.TestCase):
 
     int_class = int  # Override this in subclasses to reuse the suite.
@@ -737,6 +740,7 @@ class IntSubclassStrDigitLimitsTests(IntStrDigitLimitsTests):
     int_class = IntSubclass
 
 
+@thread_unsafe("calls sys.set_int_max_str_digits(), patches _pylong")
 class PyLongModuleTests(unittest.TestCase):
     # Tests of the functions in _pylong.py.  Those get used when the
     # number of digits in the input values are large enough.

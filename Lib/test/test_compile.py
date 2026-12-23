@@ -23,10 +23,15 @@ except ImportError:
     _testinternalcapi = None
 
 from test import support
-from test.support import (script_helper, requires_debug_ranges, run_code,
-                          requires_specialization)
+from test.support import (
+    os_helper,
+    script_helper,
+    requires_debug_ranges,
+    run_code,
+    requires_specialization,
+    thread_unsafe,
+)
 from test.support.bytecode_helper import instructions_with_positions
-from test.support import os_helper
 from test.support.os_helper import FakePath
 
 class TestSpecifics(unittest.TestCase):
@@ -115,6 +120,7 @@ class TestSpecifics(unittest.TestCase):
         compile("hi\r\nstuff\r\ndef f():\n    pass\r", "<test>", "exec")
         compile("this_is\rreally_old_mac\rdef f():\n    pass", "<test>", "exec")
 
+    @thread_unsafe("assigning to __debug__")
     def test_debug_assignment(self):
         # catch assignments to __debug__
         self.assertRaises(SyntaxError, compile, '__debug__ = 1', '?', 'single')
@@ -303,6 +309,7 @@ class TestSpecifics(unittest.TestCase):
         self.assertEqual(eval("0o777"), 511)
         self.assertEqual(eval("-0o0000010"), -8)
 
+    @thread_unsafe("calls sys.set_int_max_str_digits()")
     def test_int_literals_too_long(self):
         n = 3000
         source = f"a = 1\nb = 2\nc = {'3'*n}\nd = 4"
@@ -1089,6 +1096,7 @@ class TestSpecifics(unittest.TestCase):
                         self.assertIsNone(ns['with_docstring'].__doc__)
 
     @support.cpython_only
+    @thread_unsafe("redirects sys.stdout")
     def test_docstring_omitted(self):
         # See gh-115347
         src = textwrap.dedent("""
