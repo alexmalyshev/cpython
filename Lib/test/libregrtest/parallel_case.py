@@ -13,9 +13,18 @@ class ParallelTestCase(TestCase):
         self.num_threads = num_threads
         self._testMethodName = test_case._testMethodName
         self._testMethodDoc = test_case._testMethodDoc
+        self.___class__ = test_case.__class__
 
     def __str__(self):
         return f"{str(self.test_case)} [threads={self.num_threads}]"
+
+    @property
+    def __class__(self):
+        return self.___class__
+
+    @__class__.setter
+    def __class__(self, value):
+        self.___class__ = value
 
     def run_worker(self, test_case: TestCase, result: unittest.TestResult,
                    barrier: threading.Barrier):
@@ -24,7 +33,7 @@ class ParallelTestCase(TestCase):
 
     def run(self, result=None):
         if result is None:
-            result = test_case.defaultTestResult()
+            result = self.test_case.defaultTestResult()
             startTestRun = getattr(result, 'startTestRun', None)
             stopTestRun = getattr(result, 'stopTestRun', None)
             if startTestRun is not None:
@@ -53,8 +62,8 @@ class ParallelTestCase(TestCase):
         for thread in threads:
             thread.start()
 
-        for threads in threads:
-            threads.join()
+        for thread in threads:
+            thread.join()
 
         # Aggregate test results
         if all(r.wasSuccessful() for r in results):

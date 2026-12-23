@@ -2802,7 +2802,7 @@ class FindTestsTestCase(BaseTestCase):
 
 
 @threading_helper.requires_working_threading()
-class ParallelTestCaseTestCase(unittest.TestCase):
+class ParallelTestCaseTestCase(BaseTestCase):
     def test_cleanups_are_thread_local(self):
         num_threads = 4
         barrier = threading.Barrier(num_threads)
@@ -2854,6 +2854,53 @@ class ParallelTestCaseTestCase(unittest.TestCase):
                             (result.errors, result.failures))
             self.assertCountEqual(cleanup_calls, [1, 2] * num_threads)
             self.assertEqual(case._cleanups, cleanups)
+
+    def test_run_without_result(self):
+        num_threads = 4
+        calls = []
+        test_case = unittest.FunctionTestCase(lambda: calls.append(1))
+        ParallelTestCase(test_case, num_threads).run()
+        self.assertEqual(calls, [1] * num_threads)
+
+    @support.force_not_colorized
+    def test_setup_teardown_class_and_module(self):
+        code = textwrap.dedent("""
+            import unittest
+
+            module_setup = False
+
+            def setUpModule():
+                global module_setup
+                module_setup = True
+                print("setUpModule called")
+
+            def tearDownModule():
+                print("tearDownModule called")
+
+            class Test(unittest.TestCase):
+                class_setup = False
+
+                @classmethod
+                def setUpClass(cls):
+                    cls.class_setup = True
+                    print("setUpClass called")
+
+                @classmethod
+                def tearDownClass(cls):
+                    print("tearDownClass called")
+
+                def test_setup_was_called(self):
+                    self.assertTrue(module_setup)
+                    self.assertTrue(self.class_setup)
+        """)
+
+        testname = self.create_test(code=code)
+        output = self.run_python(["-m", "test", "--testdir", self.tmptestdir,
+                                  "--parallel-threads", "4", testname])
+        self.check_executed_tests(output, testname, stats=1)
+        calls = re.findall(r"^(\w+) called$", output, re.MULTILINE)
+        self.assertEqual(calls, ["setUpModule", "setUpClass",
+                                 "tearDownClass", "tearDownModule"])
 
 
 class MultiprocessIteratorTestCase(unittest.TestCase):
